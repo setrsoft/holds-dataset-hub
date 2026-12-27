@@ -1,5 +1,7 @@
 # Climbing Holds Dataset Hub
 
+[![CI](https://github.com/setrsoft/holds-dataset-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setrsoft/holds-dataset-hub/actions/workflows/ci.yml)
+
 Website to browse the open dataset of 3D-scanned climbing holds
 [`setrsoft/climbing-holds`](https://huggingface.co/datasets/setrsoft/climbing-holds) and to contribute to it.
 
@@ -56,6 +58,11 @@ scripts/     # check of the production containers
 
 Every pull request is checked by [`ci.yml`](.github/workflows/ci.yml): lint, build, tests, known vulnerabilities and
 a start of the production containers.
+
+## Contributing
+
+Everyone can help, with holds or with code: [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described
+in [SECURITY.md](SECURITY.md).
 
 ## Deployment
 
