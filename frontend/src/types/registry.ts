@@ -8,6 +8,7 @@ export type HoldAttentionBucket =
   | 'unknown_hold_type'
   | 'unknown_manufacturer'
   | 'unknown_model'
+  | 'unknown_size'
   | (string & {})
 
 export interface GlobalIndexMetadata {
@@ -41,6 +42,8 @@ export interface HoldRecord {
   note?: string | null
   status?: string | null
   text?: string | null
+  /** Number of answers people gave about this hold. Only known with the backend. */
+  vote_count?: number
 }
 
 export interface GlobalIndex {

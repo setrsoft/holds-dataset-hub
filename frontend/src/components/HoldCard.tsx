@@ -7,6 +7,7 @@ import {
   Triangle,
 } from 'lucide-react'
 
+import { FIELDS, isKnown } from '../lib/answers'
 import { formatUnixTimestamp, normalizeReferenceValue } from '../lib/registry'
 import { AttentionBadge } from './AttentionBadge'
 import { Hold360Preview } from './Hold360Preview'
@@ -40,13 +41,13 @@ export function HoldCard({ hold, onSelect }: HoldCardProps) {
     <button
       type="button"
       onClick={() => onSelect(hold)}
-      className={`w-full rounded-3xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`flex w-full flex-col rounded-3xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
         hold.status === 'needs_attention'
           ? 'border-amber-300/80 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-500/5'
           : 'border-slate-200/80 bg-white/85 dark:border-slate-800 dark:bg-slate-900/80'
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex w-full items-start justify-between gap-2">
         <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
           Hold {hold.hold_id}
         </p>
@@ -62,7 +63,7 @@ export function HoldCard({ hold, onSelect }: HoldCardProps) {
         />
       </div>
 
-      <h3 className="mt-3 text-center text-lg font-semibold text-slate-950 dark:text-white">
+      <h3 className="mt-3 w-full text-center text-lg font-semibold text-slate-950 dark:text-white">
         {hold.manufacturer ?? 'unknown'} / {hold.model ?? 'unknown'}
       </h3>
 
@@ -85,7 +86,7 @@ export function HoldCard({ hold, onSelect }: HoldCardProps) {
           ))
         ) : (
           <span className="inline-flex rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-            Clean
+            {FIELDS.every(({ field }) => isKnown(hold[field])) ? 'Clean' : 'Answered by votes'}
           </span>
         )}
         {hold.attentionReasons.length > 2 && (
@@ -95,7 +96,7 @@ export function HoldCard({ hold, onSelect }: HoldCardProps) {
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
+      <div className="mt-4 flex w-full items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           {(hold.available_colors ?? []).slice(0, 4).map((color) => (
             <span

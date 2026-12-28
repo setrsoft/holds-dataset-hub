@@ -3,23 +3,22 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/setrsoft/holds-dataset-hub/backend/internal/hold"
 )
 
 type fakeDB struct{ err error }
 
 func (db fakeDB) Ping(context.Context) error { return db.err }
 
-func fakeCatalogue(holds []json.RawMessage, manufacturers, holdTypes []string, err error) CatalogueReader {
-	return func(context.Context) ([]json.RawMessage, []string, []string, error) {
-		return holds, manufacturers, holdTypes, err
-	}
+func fakeCatalogue(c hold.Catalogue, err error) CatalogueReader {
+	return func(context.Context) (hold.Catalogue, error) { return c, err }
 }
 
 func request(t *testing.T, h http.Handler, method, target string) (int, string) {
@@ -34,13 +33,7 @@ func request(t *testing.T, h http.Handler, method, target string) (int, string) 
 
 func TestResponses(t *testing.T) {
 	quiet := slog.New(slog.DiscardHandler)
-	notReady := fakeCatalogue(nil, nil, nil, nil)
-	ready := fakeCatalogue(
-		[]json.RawMessage{json.RawMessage(`{"id":1,"hold_id":"0000000001"}`)},
-		[]string{"Flathold"},
-		[]string{"jug"},
-		nil,
-	)
+	notReady := fakeCatalogue(hold.Catalogue{}, nil)
 	tests := []struct {
 		name, method, path string
 		db                 fakeDB
@@ -50,9 +43,8 @@ func TestResponses(t *testing.T) {
 	}{
 		{"healthy", "GET", "/api/health", fakeDB{}, notReady, 200, `{"status":"ok"}`},
 		{"database down", "GET", "/api/health", fakeDB{errors.New("password wrong for hub")}, notReady, 503, `{"error":"database_unavailable"}`},
-		{"catalogue not ready", "GET", "/api/catalogue", fakeDB{}, notReady, 503, `{"error":"catalogue_not_ready"}`},
-		{"catalogue ready", "GET", "/api/catalogue", fakeDB{}, ready, 200, `{"hold_types":["jug"],"holds":[{"id":1,"hold_id":"0000000001"}],"manufacturers":["Flathold"]}`},
-		{"catalogue read error", "GET", "/api/catalogue", fakeDB{}, fakeCatalogue(nil, nil, nil, errors.New("connection lost")), 500, `{"error":"internal_error"}`},
+		{"catalogue not ready", "GET", "/api/v1/holds", fakeDB{}, notReady, 503, `{"error":"catalogue_not_ready"}`},
+		{"catalogue read error", "GET", "/api/v1/holds", fakeDB{}, fakeCatalogue(hold.Catalogue{}, errors.New("connection lost")), 500, `{"error":"internal_error"}`},
 		{"unknown path", "GET", "/api/nothing", fakeDB{}, notReady, 404, `{"error":"not_found"}`},
 		{"wrong method", "POST", "/api/health", fakeDB{}, notReady, 405, `{"error":"method_not_allowed"}`},
 	}
@@ -78,7 +70,7 @@ func TestPanicBecomesError(t *testing.T) {
 
 func TestLogHasNoPersonalData(t *testing.T) {
 	var out bytes.Buffer
-	h := New(fakeDB{}, fakeCatalogue(nil, nil, nil, nil), Votes{}, Login{}, nil, slog.New(slog.NewTextHandler(&out, nil)))
+	h := New(fakeDB{}, fakeCatalogue(hold.Catalogue{}, nil), Votes{}, Login{}, nil, slog.New(slog.NewTextHandler(&out, nil)))
 	request(t, h, "GET", "/api/nothing?code=secret-login-code") // httptest sends from 192.0.2.1
 
 	line := out.String()

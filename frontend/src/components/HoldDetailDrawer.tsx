@@ -20,11 +20,12 @@ interface HoldDetailDrawerProps {
   creationOptions: CreationOptions | null
   repoId: string
   onNotice: (notice: Notice) => void
+  onVoted: () => void
 }
 
 const fallbackValue = 'N/A'
 
-export function HoldDetailDrawer({ hold, onClose, creationOptions, repoId, onNotice }: HoldDetailDrawerProps) {
+export function HoldDetailDrawer({ hold, onClose, creationOptions, repoId, onNotice, onVoted }: HoldDetailDrawerProps) {
   const { oauthResult, hasOrgAccess, login } = useAuth()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -226,6 +227,7 @@ export function HoldDetailDrawer({ hold, onClose, creationOptions, repoId, onNot
             hold={hold}
             creationOptions={creationOptions}
             onNotice={onNotice}
+            onVoted={onVoted}
           />
         )}
 

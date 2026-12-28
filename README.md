@@ -11,6 +11,7 @@ Live at [dataset.setrsoft.com](https://dataset.setrsoft.com/).
 - Shows which holds still need a manufacturer, model or type.
 - Lets people logged in with Hugging Face propose a new hold, a better 3D file or better hold details.
 - Lets people without an account send a new hold.
+- Offers the data of all holds to other programs: [docs/api.md](docs/api.md).
 
 ## How it works
 

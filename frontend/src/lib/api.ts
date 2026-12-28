@@ -1,18 +1,62 @@
 import type { GlobalIndex, HoldRecord } from '../types/registry'
 
-interface CatalogueResponse {
-  holds: HoldRecord[]
-  manufacturers: string[]
-  hold_types: string[]
+/** A hold as the public API returns it, see docs/api.md. Only what the website uses. */
+interface ApiHold extends VoteValues {
+  id: number
+  hold_id: string
+  missing: (keyof VoteValues)[]
+  votes: VoteResults
+  color_of_scan: string | null
+  available_colors: string[]
+  labels: string[]
+  created_at: string | null
+  updated_at: string | null
 }
 
-/**
- * Load the catalogue from the backend and turn it into the GlobalIndex the website expects,
- * so buildRegistryView stays unchanged. Values that are missing, empty or "unknown" (ignoring
- * case) are reported as needing attention.
- */
+/** Load the holds from the backend and turn them into the index that the website uses. */
 export async function fetchCatalogue(signal?: AbortSignal): Promise<GlobalIndex> {
-  const response = await fetch('/api/catalogue', { signal }).catch((error: unknown) => {
+  const [{ holds }, { manufacturers }, { types }] = await Promise.all([
+    publicRequest<{ holds: ApiHold[] }>('holds', signal),
+    publicRequest<{ manufacturers: string[] }>('manufacturers', signal),
+    publicRequest<{ types: string[] }>('types', signal),
+  ])
+  const missing = (field: keyof VoteValues) =>
+    holds.filter((hold) => hold.missing.includes(field)).map((hold) => hold.hold_id)
+
+  return {
+    project: 'climbing-holds',
+    allowed_references: { manufacturers, hold_types: types },
+    stats: {
+      total_holds: holds.length,
+      to_identify: holds.filter((hold) => hold.missing.length > 0).length,
+    },
+    needs_attention: {
+      unknown_manufacturer: missing('manufacturer'),
+      unknown_hold_type: missing('type'),
+      unknown_size: missing('size'),
+      unknown_model: missing('model'),
+    },
+    holds: holds.map(toHoldRecord),
+  }
+}
+
+function toHoldRecord({ votes, created_at, updated_at, ...hold }: ApiHold): HoldRecord {
+  return {
+    ...hold,
+    created_at: unixSeconds(created_at),
+    last_update: unixSeconds(updated_at),
+    vote_count: Object.values(votes)
+      .flat()
+      .reduce((sum, answer: VoteCount) => sum + answer.votes, 0),
+  }
+}
+
+function unixSeconds(time: string | null): number | undefined {
+  return time ? Date.parse(time) / 1000 : undefined
+}
+
+async function publicRequest<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`/api/v1/${path}`, { signal }).catch((error: unknown) => {
     if (signal?.aborted) throw error
     throw new Error('The server did not answer. Please check your connection and try again.')
   })
@@ -22,49 +66,7 @@ export async function fetchCatalogue(signal?: AbortSignal): Promise<GlobalIndex>
   if (!response.ok) {
     throw new Error(`The catalogue did not answer (${response.status}).`)
   }
-  const data = (await response.json()) as CatalogueResponse
-  return toGlobalIndex(data)
-}
-
-function isUnknown(value: unknown): boolean {
-  return (
-    value === null ||
-    value === undefined ||
-    (typeof value === 'string' &&
-      (value.trim() === '' || value.trim().toLowerCase() === 'unknown'))
-  )
-}
-
-function toGlobalIndex(data: CatalogueResponse): GlobalIndex {
-  const holds = data.holds
-
-  const unknownManufacturer = holds.filter((h) => isUnknown(h.manufacturer)).map((h) => h.hold_id)
-  const unknownHoldType = holds.filter((h) => isUnknown(h.type)).map((h) => h.hold_id)
-  const unknownModel = holds.filter((h) => isUnknown(h.model)).map((h) => h.hold_id)
-
-  const attention = new Set([
-    ...unknownManufacturer,
-    ...unknownHoldType,
-    ...unknownModel,
-  ])
-
-  return {
-    project: 'climbing-holds',
-    allowed_references: {
-      manufacturers: data.manufacturers,
-      hold_types: data.hold_types,
-    },
-    stats: {
-      total_holds: holds.length,
-      to_identify: attention.size,
-    },
-    needs_attention: {
-      unknown_manufacturer: unknownManufacturer,
-      unknown_hold_type: unknownHoldType,
-      unknown_model: unknownModel,
-    },
-    holds,
-  }
+  return (await response.json()) as T
 }
 
 export interface VoteCount {

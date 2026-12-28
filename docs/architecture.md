@@ -39,6 +39,17 @@ browser ── hub-web (nginx: website, /api/ ──► hub-backend (Go) ──�
 - Votes made before logging in move to the account.
 - A maintainer confirms the result. Votes alone never change the dataset.
 
+- A hold needs attention while its brand, model, type or size has neither a value nor a vote. The home page starts
+  with some of these holds, those with the fewest votes first. When there are none left, it starts with the holds that
+  have the fewest votes.
+
+**Public API**
+
+- Everyone can read the holds at `/api/v1`, see [api.md](api.md). The website uses it too.
+- Other people's programs depend on it: fields can be added, but not renamed or removed. For that there would be a
+  `/api/v2`.
+- It never contains who voted.
+
 **Identification**
 
 - Maintainers are the Hugging Face users listed in `MAINTAINERS`. They work on the page `/review`.
