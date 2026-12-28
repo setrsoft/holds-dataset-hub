@@ -10,6 +10,7 @@ import (
 
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/database"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/database/dbtest"
+	"github.com/setrsoft/holds-dataset-hub/backend/internal/hold"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/identify"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/login"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/vote"
@@ -46,7 +47,7 @@ func newMaintainerAPI(t *testing.T) (http.Handler, map[string]string) {
 	}
 	quiet := slog.New(slog.DiscardHandler)
 	loginStore := login.NewStore(pool, []string{"maintainer-id"})
-	return New(fakeDB{}, fakeCatalogue(nil, nil, nil, nil), Votes{
+	return New(fakeDB{}, fakeCatalogue(hold.Catalogue{}, nil), Votes{
 		Store: vote.NewStore(pool), LoginStore: loginStore, Limiter: vote.NewAddressLimiter(time.Now),
 	}, Login{Handlers: login.NewHandlers(loginStore, nil, "http://localhost:5176", quiet)}, identify.NewStore(pool), quiet), cookies
 }

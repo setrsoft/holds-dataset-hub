@@ -8,7 +8,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -22,6 +21,7 @@ import (
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/catalogue"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/config"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/database"
+	"github.com/setrsoft/holds-dataset-hub/backend/internal/hold"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/httpapi"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/identify"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/login"
@@ -125,8 +125,8 @@ func serve(ctx context.Context) error {
 		return err
 	}
 	server := &http.Server{
-		Handler: httpapi.New(pool, func(ctx context.Context) ([]json.RawMessage, []string, []string, error) {
-			return catalogue.Read(ctx, pool)
+		Handler: httpapi.New(pool, func(ctx context.Context) (hold.Catalogue, error) {
+			return hold.Read(ctx, pool)
 		}, httpapi.Votes{
 			Store:      vote.NewStore(pool),
 			LoginStore: loginStore,

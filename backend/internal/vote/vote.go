@@ -64,6 +64,11 @@ type Results struct {
 	Size         []Count `json:"size"`
 }
 
+// List returns the counts in the order of Fields.
+func (r Results) List() [4][]Count {
+	return [4][]Count{r.Manufacturer, r.Model, r.Type, r.Size}
+}
+
 // Response is the answer of the voting endpoints. Mine is nil when the voter has not voted on
 // the hold. VotesLeft is nil for an account (no limit) and a number for a visitor.
 type Response struct {
@@ -200,9 +205,13 @@ func (s *Store) HoldState(ctx context.Context, holdID int64, voter Voter) (Respo
 	if !exists {
 		return Response{}, ErrNotFound
 	}
-	results, err := s.results(ctx, holdID)
+	all, err := VisibleResults(ctx, s.pool, holdID)
 	if err != nil {
 		return Response{}, err
+	}
+	results, ok := all[holdID]
+	if !ok {
+		results = CountVotes(nil, nil)
 	}
 	resp := Response{Results: results}
 	if voter.IsAccount {
@@ -226,25 +235,35 @@ func (s *Store) HoldState(ctx context.Context, holdID int64, voter Voter) (Respo
 	return resp, nil
 }
 
-// results counts the votes of a hold, without the hidden answers. Imported votes count too.
-func (s *Store) results(ctx context.Context, holdID int64) (Results, error) {
-	hidden, err := HiddenAnswers(ctx, s.pool)
+// VisibleResults counts the votes of one hold, or of all holds when holdID is 0, without the hidden answers. Imported
+// votes count too. A hold without votes is not in the map.
+func VisibleResults(ctx context.Context, q catalogue.Querier, holdID int64) (map[int64]Results, error) {
+	hidden, err := HiddenAnswers(ctx, q)
 	if err != nil {
-		return Results{}, err
+		return nil, err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT manufacturer, model, type, size FROM vote WHERE hold_id = $1`, holdID)
+	rows, err := q.Query(ctx, `SELECT hold_id, manufacturer, model, type, size FROM vote WHERE $1 = 0 OR hold_id = $1`, holdID)
 	if err != nil {
-		return Results{}, err
+		return nil, err
 	}
-	votes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Values])
-	if err != nil {
-		return Results{}, err
+	votes := map[int64][]Values{}
+	var id int64
+	var v Values
+	if _, err := pgx.ForEachRow(rows, []any{&id, &v.Manufacturer, &v.Model, &v.Type, &v.Size}, func() error {
+		votes[id] = append(votes[id], v)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-	results := CountVotes(votes, hidden)
-	for _, counts := range []*[]Count{&results.Manufacturer, &results.Model, &results.Type, &results.Size} {
-		*counts = slices.DeleteFunc(*counts, func(c Count) bool { return c.Hidden })
+	all := make(map[int64]Results, len(votes))
+	for id, values := range votes {
+		results := CountVotes(values, hidden)
+		for _, counts := range []*[]Count{&results.Manufacturer, &results.Model, &results.Type, &results.Size} {
+			*counts = slices.DeleteFunc(*counts, func(c Count) bool { return c.Hidden })
+		}
+		all[id] = results
 	}
-	return results, nil
+	return all, nil
 }
 
 // CountVotes counts the votes for each of the four fields and marks the hidden answers.

@@ -19,6 +19,8 @@ const bucketStyles: Record<string, string> = {
     'border-sky-400/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
   unknown_model:
     'border-sky-400/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  unknown_size:
+    'border-sky-400/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
 }
 
 function renderBucketIcon(bucket: HoldAttentionBucket) {

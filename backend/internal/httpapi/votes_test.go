@@ -16,6 +16,7 @@ import (
 
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/database"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/database/dbtest"
+	"github.com/setrsoft/holds-dataset-hub/backend/internal/hold"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/login"
 	"github.com/setrsoft/holds-dataset-hub/backend/internal/vote"
 )
@@ -41,7 +42,7 @@ func newVoteAPI(t *testing.T) (http.Handler, *pgxpool.Pool) {
 	}
 	loginStore := login.NewStore(pool, nil)
 	loginHandlers := login.NewHandlers(loginStore, map[string]login.Provider{}, "http://localhost:5176", slog.New(slog.DiscardHandler))
-	h := New(fakeDB{}, fakeCatalogue(nil, nil, nil, nil), Votes{
+	h := New(fakeDB{}, fakeCatalogue(hold.Catalogue{}, nil), Votes{
 		Store:      vote.NewStore(pool),
 		LoginStore: loginStore,
 		Limiter:    vote.NewAddressLimiter(time.Now),
@@ -271,7 +272,7 @@ func TestVoteAPILogHasNoPersonalData(t *testing.T) {
 	var out bytes.Buffer
 	loginStore := login.NewStore(pool, nil)
 	loginHandlers := login.NewHandlers(loginStore, map[string]login.Provider{}, "http://localhost:5176", slog.New(slog.DiscardHandler))
-	h := New(fakeDB{}, fakeCatalogue(nil, nil, nil, nil), Votes{
+	h := New(fakeDB{}, fakeCatalogue(hold.Catalogue{}, nil), Votes{
 		Store:      vote.NewStore(pool),
 		LoginStore: loginStore,
 		Limiter:    vote.NewAddressLimiter(time.Now),

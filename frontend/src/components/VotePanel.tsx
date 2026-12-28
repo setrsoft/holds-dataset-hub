@@ -17,10 +17,12 @@ interface VotePanelProps {
   hold: DerivedHold
   creationOptions: CreationOptions | null
   onNotice: (notice: Notice) => void
+  /** Called after an answer was saved or removed. */
+  onVoted: () => void
 }
 
 /** Render it with the hold's ID as key, so another hold starts with an empty panel. */
-export function VotePanel({ hold, creationOptions, onNotice }: VotePanelProps) {
+export function VotePanel({ hold, creationOptions, onNotice, onVoted }: VotePanelProps) {
   const [data, setData] = useState<VoteResponse | null>(null)
   const [answers, setAnswers] = useState<VoteValues>(NO_ANSWERS)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -67,6 +69,7 @@ export function VotePanel({ hold, creationOptions, onNotice }: VotePanelProps) {
       saved.current = result.mine ?? NO_ANSWERS
       setData(result)
       onNotice({ text: next[field] === null ? 'Answer removed' : 'Vote saved' })
+      onVoted()
     } catch (error) {
       if (error instanceof LoginRequiredError) {
         setIsLoginOpen(true)

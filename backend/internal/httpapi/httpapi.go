@@ -22,7 +22,7 @@ import (
 
 const (
 	healthPath     = "/api/health"
-	cataloguePath  = "/api/catalogue"
+	publicPath     = "/api/v1"
 	votesPath      = "/api/holds/{id}/votes"
 	votePath       = "/api/holds/{id}/vote"
 	mePath         = "/api/me"
@@ -37,10 +37,6 @@ const (
 type Database interface {
 	Ping(ctx context.Context) error
 }
-
-// CatalogueReader reads the catalogue for GET /api/catalogue. It is a function value so tests
-// can fake it without a database.
-type CatalogueReader func(ctx context.Context) (holds []json.RawMessage, manufacturers, holdTypes []string, err error)
 
 // Votes configures the voting endpoints.
 type Votes struct {
@@ -80,7 +76,7 @@ func New(db Database, readCatalogue CatalogueReader, votes Votes, loginCfg Login
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed")
 	})
 	r.Get(healthPath, health(db, log))
-	r.Get(cataloguePath, catalogue(readCatalogue, log))
+	r.Route(publicPath, publicAPI(readCatalogue, log))
 	r.Get(votesPath, getVotes(votes, log))
 	r.Put(votePath, putVote(votes, log))
 	// The login endpoints are always registered. When no provider is configured, Start and
@@ -98,28 +94,6 @@ func New(db Database, readCatalogue CatalogueReader, votes Votes, loginCfg Login
 		r.Put("/hidden-answers", hideAnswer(identifications, log))
 	})
 	return r
-}
-
-func catalogue(read CatalogueReader, log *slog.Logger) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-		defer cancel()
-		holds, manufacturers, holdTypes, err := read(ctx)
-		if err != nil {
-			log.ErrorContext(ctx, "cannot read the catalogue", "error", err)
-			writeError(w, http.StatusInternalServerError, "internal_error")
-			return
-		}
-		if len(holds) == 0 {
-			writeError(w, http.StatusServiceUnavailable, "catalogue_not_ready")
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{
-			"holds":         holds,
-			"manufacturers": manufacturers,
-			"hold_types":    holdTypes,
-		})
-	}
 }
 
 func health(db Database, log *slog.Logger) http.HandlerFunc {
