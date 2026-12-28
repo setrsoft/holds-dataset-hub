@@ -1,56 +1,20 @@
-
-# Local environment files
+# Settings and secrets
 .env
 .env.*
 !.env.example
 
-# Python cache / bytecode
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-
-# Virtual environments
-.venv/
-venv/
-env/
-
-# Tooling caches
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Build / packaging
-build/
-dist/
-*.egg-info/
-
-# Notebook checkpoints
-.ipynb_checkpoints/
-
-# OS files
-.DS_Store
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# Dependencies and builds
 node_modules
 dist
-dist-ssr
-*.local
+/backend/hub
+*.test
+*.out
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
+# Logs
+*.log
+
+# Editors and systems
+.vscode/
+.idea/
 *.sw?
+.DS_Store
