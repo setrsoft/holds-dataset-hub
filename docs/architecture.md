@@ -1,7 +1,7 @@
 # Architecture
 
-The hub is moving from a static website to a website with its own backend. This page describes the goal and
-marks what exists already.
+The hub was a static website and now has its own backend. This page describes the goal; the list at the end shows what
+exists already.
 
 ## Who stores what
 
@@ -104,6 +104,4 @@ browser ── hub-web (nginx: website, /api/ ──► hub-backend (Go) ──�
 - [x] Identification: maintainers confirm what a hold is and hide abusive answers
 - [x] Publishing: confirmed values go to Hugging Face once a day
 - [ ] Adding holds: upload, review and contributor dashboard
-- [ ] Move `dataset.setrsoft.com` from GitHub Pages to Coolify
-
-Until the last step, the live website is the static version: it still talks to Hugging Face directly and does not use the backend.
+- [x] Move `dataset.setrsoft.com` from GitHub Pages to Coolify
