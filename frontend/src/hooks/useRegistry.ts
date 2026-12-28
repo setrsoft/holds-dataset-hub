@@ -28,8 +28,6 @@ export function useRegistry(options: UseRegistryOptions = {}) {
       loading.current?.abort()
       loading.current = new AbortController()
       const { signal } = loading.current
-      setIsLoading(true)
-      setError(null)
 
       try {
         const index = HAS_BACKEND
@@ -56,6 +54,12 @@ export function useRegistry(options: UseRegistryOptions = {}) {
     [repoId, revision],
   )
 
+  const refresh = useCallback(() => {
+    setIsLoading(true)
+    setError(null)
+    return load()
+  }, [load])
+
   useEffect(() => {
     void load()
 
@@ -66,7 +70,7 @@ export function useRegistry(options: UseRegistryOptions = {}) {
     data,
     error,
     isLoading,
-    refresh: load,
+    refresh,
     repoId,
     revision,
   }

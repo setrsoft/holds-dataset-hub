@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ExternalLink, FileJson, LoaderCircle, Pencil, Upload, X } from 'lucide-react'
 
 import { formatUnixTimestamp } from '../lib/registry'
@@ -15,7 +15,7 @@ import type { CreationOptions, DerivedHold } from '../types/registry'
 import type { Notice } from './Toast'
 
 interface HoldDetailDrawerProps {
-  hold: DerivedHold | null
+  hold: DerivedHold
   onClose: () => void
   creationOptions: CreationOptions | null
   repoId: string
@@ -25,38 +25,22 @@ interface HoldDetailDrawerProps {
 
 const fallbackValue = 'N/A'
 
+/** Render it with the hold's ID as key, so another hold starts with its own values. */
 export function HoldDetailDrawer({ hold, onClose, creationOptions, repoId, onNotice, onVoted }: HoldDetailDrawerProps) {
   const { oauthResult, hasOrgAccess, login } = useAuth()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [commitUrl, setCommitUrl] = useState<string | undefined>(undefined)
-  const [draftManufacturer, setDraftManufacturer] = useState('')
-  const [draftModel, setDraftModel] = useState('')
-  const [draftType, setDraftType] = useState('')
-  const [draftSize, setDraftSize] = useState('')
+  const [draftManufacturer, setDraftManufacturer] = useState(hold.manufacturer ?? '')
+  const [draftModel, setDraftModel] = useState(hold.model ?? '')
+  const [draftType, setDraftType] = useState(hold.type ?? '')
+  const [draftSize, setDraftSize] = useState(hold.size ?? '')
   const [draftFile, setDraftFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    if (!hold) return
-    setDraftManufacturer(hold.manufacturer ?? '')
-    setDraftModel(hold.model ?? '')
-    setDraftType(hold.type ?? '')
-    setDraftSize(hold.size ?? '')
-    setDraftFile(null)
-    setIsEditing(false)
-    setSaveError(null)
-    setCommitUrl(undefined)
-  }, [hold])
-
-  if (!hold) {
-    return null
-  }
-
   async function handleSave() {
-    if (!hold) return
     if (!oauthResult) {
       setSaveError('login_required')
       return
@@ -81,7 +65,6 @@ export function HoldDetailDrawer({ hold, onClose, creationOptions, repoId, onNot
   }
 
   function handleCancel() {
-    if (!hold) return
     setDraftManufacturer(hold.manufacturer ?? '')
     setDraftModel(hold.model ?? '')
     setDraftType(hold.type ?? '')

@@ -1,5 +1,5 @@
 import { ExternalLink, LoaderCircle, LogOut, Trash2, Upload } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { uploadHold, uploadHoldAnonymous } from '../lib/hf'
@@ -42,19 +42,6 @@ export function AddHoldPage() {
     message: string
     commitUrl?: string
   } | null>(null)
-
-  useEffect(() => {
-    setFormError(null)
-    setFiles([])
-    setManufacturer('')
-    setModel('')
-    setHoldType('')
-    setSize('')
-    setLabels('')
-    setContributionNote('')
-    setPublishAnonymously(false)
-    setUploadSuccess(null)
-  }, [data?.nextHoldId])
 
   const activeToken = oauthResult?.accessToken ?? ''
   const anonymousUploadAvailable = ANONYMOUS_UPLOAD_URL.length > 0

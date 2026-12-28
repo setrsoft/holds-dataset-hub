@@ -368,17 +368,20 @@ export function HomePage() {
         )}
       </div>
 
-      <HoldDetailDrawer
-        hold={selectedHold}
-        onClose={() => {
-          setSelectedHoldId(null)
-          setUrlHoldDismissed(true)
-        }}
-        creationOptions={data?.creationOptions ?? null}
-        repoId={repoId}
-        onNotice={setNotice}
-        onVoted={() => void refresh()}
-      />
+      {selectedHold && (
+        <HoldDetailDrawer
+          key={selectedHold.hold_id}
+          hold={selectedHold}
+          onClose={() => {
+            setSelectedHoldId(null)
+            setUrlHoldDismissed(true)
+          }}
+          creationOptions={data?.creationOptions ?? null}
+          repoId={repoId}
+          onNotice={setNotice}
+          onVoted={() => void refresh()}
+        />
+      )}
       {notice && <Toast notice={notice} onClose={() => setNotice(null)} />}
     </main>
   )
