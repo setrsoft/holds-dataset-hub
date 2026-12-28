@@ -3,6 +3,15 @@ import { commit } from '@huggingface/hub'
 import { ANONYMOUS_UPLOAD_URL } from './env'
 import type { DerivedHold, NewHoldMetadata, UploadHoldParams, UploadHoldResult } from '../types/registry'
 
+/** Looks at the host only: the rest of an address can contain any text, and the token must not go anywhere else. */
+function isHuggingFaceUrl(url: string): boolean {
+  const { protocol, hostname } = new URL(url, window.location.href)
+  return (
+    protocol === 'https:' &&
+    (hostname === 'huggingface.co' || hostname.endsWith('.huggingface.co') || hostname.endsWith('.hf.co'))
+  )
+}
+
 /**
  * Injects Authorization header into HuggingFace requests, bypassing SDK token
  * validation for OAuth JWTs. Non-HF URLs (e.g. S3 presigned upload URLs) are
@@ -17,7 +26,7 @@ function makeAuthedFetch(accessToken: string): typeof fetch {
         : input instanceof URL
           ? input.href
           : (input as Request).url
-    if (!url.includes('huggingface.co') && !url.includes('.hf.co')) {
+    if (!isHuggingFaceUrl(url)) {
       return fetch(input, init as RequestInit)
     }
     const baseHeaders =
@@ -100,7 +109,6 @@ export async function updateHold({
   // ── File-replacement path ──────────────────────────────────────────────────
   // Use the SDK for binary files so they go through the LFS pipeline correctly.
   if (updates.replacementFile) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { links, attentionReasons, searchText, status, ...holdRecord } = hold
     const updatedMetadata = {
       ...holdRecord,
@@ -111,11 +119,7 @@ export async function updateHold({
       last_update: Math.floor(Date.now() / 1000),
     }
 
-    const pendingFolderId =
-      (typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : Math.random().toString(36).slice(2)) || 'pending'
-    const pendingPathPrefix = `pending/${pendingFolderId}`
+    const pendingPathPrefix = `pending/${crypto.randomUUID()}`
 
     const metadataBlob = new Blob([`${JSON.stringify(updatedMetadata, null, 2)}\n`], {
       type: 'application/json',
@@ -127,7 +131,7 @@ export async function updateHold({
       isPullRequest: true,
       repo: { type: 'dataset', name: repoId },
       title: `Propose file replacement for hold ${hold.hold_id}`,
-      description: `Contribution via Registry Frontend by ${username ?? 'community user'}. Target: staging branch.`,
+      description: `Contribution via Registry Frontend by ${username}. Target: staging branch.`,
       useWebWorkers: false,
       useXet: false,
       operations: [
@@ -155,7 +159,7 @@ export async function updateHold({
   // Writing only the current user's vote with a millisecond timestamp guarantees
   // a unique git-blob SHA every time, avoiding empty PRs.
   const votePayload = {
-    [username ?? 'anonymous']: {
+    [username]: {
       manufacturer: updates.manufacturer,
       model: updates.model,
       type: updates.type,
@@ -180,7 +184,7 @@ export async function updateHold({
       key: 'header',
       value: {
         summary: commitTitle,
-        description: `Contribution via Registry Frontend by ${username ?? 'community user'}. Target: staging branch.`,
+        description: `Contribution via Registry Frontend by ${username}. Target: staging branch.`,
       },
     }),
     JSON.stringify({
@@ -225,15 +229,9 @@ export async function uploadHold({
 }: UploadHoldParams): Promise<UploadHoldResult> {
   const username = await resolveUsername(accessToken)
 
-  const pendingFolderId =
-    (typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : Math.random().toString(36).slice(2)) || 'pending'
+  const pendingPathPrefix = `pending/${crypto.randomUUID()}`
 
-  const pendingPathPrefix = `pending/${pendingFolderId}`
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { uploadFiles: _uploadFiles, ...holdMetadata } = hold
+  const { uploadFiles, ...holdMetadata } = hold
   const metadataBlob = new Blob([`${JSON.stringify(holdMetadata, null, 2)}\n`], {
     type: 'application/json',
   })
@@ -271,7 +269,7 @@ export async function uploadHold({
       name: repoId,
     },
     title: `Add hold ${hold.hold_id}`,
-    description: `Contribution via Registry Frontend by ${username ?? 'community user'}. Target: staging branch for daily squash.`,
+    description: `Contribution via Registry Frontend by ${username}. Target: staging branch for daily squash.`,
     useWebWorkers: false,
     useXet: false,
     operations: [
@@ -280,7 +278,7 @@ export async function uploadHold({
         path: `${pendingPathPrefix}/metadata.json`,
         content: metadataBlob,
       },
-      ...hold.uploadFiles.map((file: File) => {
+      ...uploadFiles.map((file) => {
         const relativePath = getFileRelativePath(file)
         const uniquePath = getUniquePath(`${pendingPathPrefix}/${relativePath}`)
         return {

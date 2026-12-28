@@ -1,4 +1,4 @@
-export type HoldStatus = 'ready' | 'needs_attention'
+type HoldStatus = 'ready' | 'needs_attention'
 
 export type HoldAttentionBucket =
   | 'invalid_hold_type_reference'
@@ -11,16 +11,16 @@ export type HoldAttentionBucket =
   | 'unknown_size'
   | (string & {})
 
-export interface GlobalIndexMetadata {
+interface GlobalIndexMetadata {
   last_index?: number
 }
 
-export interface RegistryStatsSnapshot {
+interface RegistryStatsSnapshot {
   total_holds: number
   to_identify: number
 }
 
-export interface AllowedReferences {
+interface AllowedReferences {
   manufacturers: string[]
   hold_types: string[]
   status?: string[]
@@ -56,7 +56,7 @@ export interface GlobalIndex {
   metadata?: GlobalIndexMetadata
 }
 
-export interface HoldLinks {
+interface HoldLinks {
   hubFolderUrl: string
   metadataUrl: string
   primaryAssetUrl: string

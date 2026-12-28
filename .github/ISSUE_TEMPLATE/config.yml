@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or mistake in the dataset
+    url: https://huggingface.co/datasets/setrsoft/climbing-holds/discussions
+    about: Wrong hold data, missing files and questions about the data
+  - name: Security problem
+    url: https://github.com/setrsoft/holds-dataset-hub/blob/main/SECURITY.md
+    about: Please do not report it in a public issue

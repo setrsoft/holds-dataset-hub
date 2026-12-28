@@ -76,7 +76,7 @@ export interface VoteCount {
   hidden?: boolean
 }
 
-export interface VoteResults {
+interface VoteResults {
   manufacturer: VoteCount[]
   model: VoteCount[]
   type: VoteCount[]
