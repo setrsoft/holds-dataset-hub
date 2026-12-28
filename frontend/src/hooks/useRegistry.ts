@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchCatalogue } from '../lib/api'
 import { HAS_BACKEND } from '../lib/env'
@@ -20,8 +20,14 @@ export function useRegistry(options: UseRegistryOptions = {}) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const loading = useRef<AbortController | null>(null)
+
   const load = useCallback(
-    async (signal?: AbortSignal) => {
+    async () => {
+      // Only the newest answer counts: an older one could arrive later.
+      loading.current?.abort()
+      loading.current = new AbortController()
+      const { signal } = loading.current
       setIsLoading(true)
       setError(null)
 
@@ -31,7 +37,7 @@ export function useRegistry(options: UseRegistryOptions = {}) {
           : await fetchGlobalIndex(repoId, revision, signal)
         setData(buildRegistryView(index, repoId, revision))
       } catch (unknownError) {
-        if (signal?.aborted) {
+        if (signal.aborted) {
           return
         }
 
@@ -42,7 +48,7 @@ export function useRegistry(options: UseRegistryOptions = {}) {
 
         setError(message)
       } finally {
-        if (!signal?.aborted) {
+        if (!signal.aborted) {
           setIsLoading(false)
         }
       }
@@ -51,17 +57,16 @@ export function useRegistry(options: UseRegistryOptions = {}) {
   )
 
   useEffect(() => {
-    const controller = new AbortController()
-    void load(controller.signal)
+    void load()
 
-    return () => controller.abort()
+    return () => loading.current?.abort()
   }, [load])
 
   return {
     data,
     error,
     isLoading,
-    refresh: () => load(),
+    refresh: load,
     repoId,
     revision,
   }

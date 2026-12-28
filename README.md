@@ -11,24 +11,23 @@ Live at [dataset.setrsoft.com](https://dataset.setrsoft.com/).
 
 - Lists the holds with search, filters and a 3D view.
 - Shows which holds still need a manufacturer, model or type.
-- Lets people logged in with Hugging Face propose a new hold, a better 3D file or better hold details.
+- Lets everyone vote on what a hold is.
+- Lets people logged in with Hugging Face propose a new hold.
 - Lets people without an account send a new hold.
+- Offers the data of all holds to other programs: [docs/api.md](docs/api.md).
 
 ## How it works
 
-The website is a static React app that talks to Hugging Face directly:
+- The website (React) and its backend (Go with Postgres) run on our own server. The database holds votes, accounts and
+  what maintainers confirmed.
+- The files of the holds and their published details are in the dataset on Hugging Face. The backend reads them every
+  10 minutes, and can copy confirmed details back once a day.
+- Adding a hold does not use the backend yet. With a Hugging Face login it becomes a pull request on the `staging`
+  branch of the dataset. Without one, it goes to a separate program,
+  [climbing-holds-dataset-indexer](https://github.com/setrsoft/climbing-holds-dataset-indexer), which stores it in a
+  private Hugging Face repository for review. That program also rebuilds `train.jsonl` and `meta/global_index.json`.
 
-- It reads `train.jsonl` and `meta/global_index.json` from the `main` branch of the dataset.
-- Contributions from logged-in people become pull requests on the `staging` branch of the dataset, opened with the contributor's
-  own Hugging Face account. New files go into `pending/<random id>/`. A maintainer reviews them and moves
-  accepted work to `main` by hand.
-- Holds sent without an account go to a separate program,
-  [climbing-holds-dataset-indexer](https://github.com/setrsoft/climbing-holds-dataset-indexer), which stores them in a
-  private Hugging Face repository for review.
-- The same program rebuilds `train.jsonl` and `meta/global_index.json`.
-
-A backend with a database is being built to replace most of this. It is not live yet:
-[docs/architecture.md](docs/architecture.md) shows the goal and the progress.
+[docs/architecture.md](docs/architecture.md) has the details and what is planned.
 
 ## Development
 

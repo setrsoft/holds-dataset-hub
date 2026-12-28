@@ -1,9 +1,8 @@
 # Deployment
 
-## Today: GitHub Pages
-
-`dataset.setrsoft.com` is the static website from `frontend/`, published by
-[`deploy_registry.yml`](../.github/workflows/deploy_registry.yml) on every change on `main`. The backend is not live.
+`dataset.setrsoft.com` runs on Coolify. The old static website is still published to GitHub Pages by
+[`deploy_registry.yml`](../.github/workflows/deploy_registry.yml) on every change on `main`, until adding holds works
+with the backend.
 
 ## Coolify
 
@@ -33,9 +32,6 @@ database.
    ```bash
    docker exec <hub-backend container> /hub import-votes
    ```
-
-Test on another domain first. `dataset.setrsoft.com` moves by changing its DNS record, and removing the custom domain
-from GitHub Pages afterwards.
 
 `scripts/check-production-stack.sh` builds and starts this file on your computer, checks it and removes it again.
 

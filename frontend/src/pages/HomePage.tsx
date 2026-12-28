@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/useAuth'
 import { HuggingFaceLogo } from '../components/HuggingFaceLogo'
 import { Filters } from '../components/Filters'
 import { HoldCard } from '../components/HoldCard'
+import { HoldsToIdentify } from '../components/HoldsToIdentify'
 import { HoldDetailDrawer } from '../components/HoldDetailDrawer'
 import { LoginMenu } from '../components/LoginMenu'
 import { StatsCards } from '../components/StatsCards'
@@ -249,6 +250,10 @@ export function HomePage() {
           </div>
         </section>
 
+        {data && data.holds.length > 0 && (
+          <HoldsToIdentify holds={data.holds} onSelect={(hold) => setSelectedHoldId(hold.hold_id)} />
+        )}
+
         {/* Two main CTA cards */}
         <div className="mt-10 grid gap-6 sm:grid-cols-2">
           <Link
@@ -297,9 +302,8 @@ export function HomePage() {
         <section className="mt-6">
           {isLoading && !data ? (
             <LoadingState />
-          ) : error ? (
-            <ErrorState error={error} onRetry={() => void refresh()} />
           ) : data ? (
+            // Also after an error: when only updating failed, the holds from before are still good.
             <div className="space-y-6">
               <StatsCards stats={data.stats} />
 
@@ -344,8 +348,24 @@ export function HomePage() {
                 </section>
               </div>
             </div>
+          ) : error ? (
+            <ErrorState error={error} onRetry={() => void refresh()} />
           ) : null}
         </section>
+
+        {HAS_BACKEND && (
+          <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            Use this data in your own project:{' '}
+            <a
+              href="https://github.com/setrsoft/holds-dataset-hub/blob/main/docs/api.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-sky-600 hover:underline dark:text-sky-400"
+            >
+              free API
+            </a>
+          </p>
+        )}
       </div>
 
       <HoldDetailDrawer
@@ -357,6 +377,7 @@ export function HomePage() {
         creationOptions={data?.creationOptions ?? null}
         repoId={repoId}
         onNotice={setNotice}
+        onVoted={() => void refresh()}
       />
       {notice && <Toast notice={notice} onClose={() => setNotice(null)} />}
     </main>

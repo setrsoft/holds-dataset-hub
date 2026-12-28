@@ -7,6 +7,7 @@ cmd/hub/              # "hub serve", "hub import-votes", "hub preview-publish" a
 internal/config/      # settings from environment variables
 internal/database/    # connection, migrations, test databases
 internal/catalogue/   # copy of the holds and old votes from the dataset
+internal/hold/        # everything the API shows about a hold: values, votes, what is missing, files
 internal/publish/     # copy of the confirmed identifications to the dataset
 internal/vote/        # votes of visitors and accounts on holds
 internal/login/       # OAuth login with Hugging Face or Google, sessions and accounts

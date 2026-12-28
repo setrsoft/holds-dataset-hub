@@ -22,6 +22,7 @@ const ATTENTION_BUCKET_LABELS: Record<string, string> = {
   unknown_hold_type: 'Unknown type',
   unknown_manufacturer: 'Unknown manufacturer',
   unknown_model: 'Unknown model',
+  unknown_size: 'Unknown size',
 }
 
 export function normalizeReferenceValue(value: unknown) {
@@ -202,6 +203,14 @@ export function buildRegistryView(
     nextNumericId,
     nextHoldId: formatHoldId(nextNumericId),
   }
+}
+
+/** Up to count holds that need an answer most: those with missing details, or else those with the fewest votes. */
+export function pickHoldsToIdentify(holds: DerivedHold[], count: number) {
+  const incomplete = holds.filter((hold) => hold.status === 'needs_attention')
+  return [...(incomplete.length > 0 ? incomplete : holds)]
+    .sort((left, right) => (left.vote_count ?? 0) - (right.vote_count ?? 0))
+    .slice(0, count)
 }
 
 export function filterHolds(holds: DerivedHold[], filters: HoldFilters) {

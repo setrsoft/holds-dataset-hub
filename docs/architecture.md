@@ -1,7 +1,7 @@
 # Architecture
 
-The hub is moving from a static website to a website with its own backend. This page describes the goal and
-marks what exists already.
+The hub was a static website and now has its own backend. This page describes the goal; the list at the end shows what
+exists already.
 
 ## Who stores what
 
@@ -38,6 +38,17 @@ browser ── hub-web (nginx: website, /api/ ──► hub-backend (Go) ──�
 - Without an account, a person can vote on 5 holds. On the next hold the website asks them to log in.
 - Votes made before logging in move to the account.
 - A maintainer confirms the result. Votes alone never change the dataset.
+
+- A hold needs attention while its brand, model, type or size has neither a value nor a vote. The home page starts
+  with some of these holds, those with the fewest votes first. When there are none left, it starts with the holds that
+  have the fewest votes.
+
+**Public API**
+
+- Everyone can read the holds at `/api/v1`, see [api.md](api.md). The website uses it too.
+- Other people's programs depend on it: fields can be added, but not renamed or removed. For that there would be a
+  `/api/v2`.
+- It never contains who voted.
 
 **Identification**
 
@@ -93,6 +104,4 @@ browser ── hub-web (nginx: website, /api/ ──► hub-backend (Go) ──�
 - [x] Identification: maintainers confirm what a hold is and hide abusive answers
 - [x] Publishing: confirmed values go to Hugging Face once a day
 - [ ] Adding holds: upload, review and contributor dashboard
-- [ ] Move `dataset.setrsoft.com` from GitHub Pages to Coolify
-
-Until the last step, the live website is the static version: it still talks to Hugging Face directly and does not use the backend.
+- [x] Move `dataset.setrsoft.com` from GitHub Pages to Coolify
